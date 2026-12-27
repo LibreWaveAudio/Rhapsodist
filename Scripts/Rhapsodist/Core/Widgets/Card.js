@@ -179,9 +179,9 @@ namespace Card
 			local x = 15 + i * w;
 			local text = this.data.labels[i];
 
-			if (isDefined(LookAndFeel.drawCardLabel))
+			if (isDefined(LookAndFeel.drawCardLabel) && text != "")
 			{
-				LookAndFeel.drawCardLabel(Rectangle(x, 5, w, 25), text);
+				LookAndFeel.drawCardLabel(Rectangle(x, 5, w, 25), text, i, this.data.labels.length);
 				continue;
 			}
 
