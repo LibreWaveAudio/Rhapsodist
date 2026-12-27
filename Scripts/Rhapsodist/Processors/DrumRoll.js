@@ -24,7 +24,8 @@ Content.setWidth(750);
 Content.setHeight(200);
 
 const heldKeys = [];
-const eventIds = Engine.createMidiList();
+const eventIds = Engine.createMidiList(); // Last event started on each note
+const owners = Engine.createMidiList(); // Held key that started each note's event, or -1
 const octaves = Engine.createMidiList();
 octaves.fill(0);
 
@@ -47,7 +48,7 @@ knbDynamic.setRange(1, 127, 1);
 //! knbRandomVelocity
 const knbRandomVelocity = Content.addKnob("RandomVelocity", 460, 0)
 knbRandomVelocity.setRange(0, 50, 1);
-knbRandomVelocity.set("tooltip", "A +- Random value that will be added to the dynamic when calculating velocity.");
+knbRandomVelocity.set("tooltip", "Random value added to the dynamic when calculating velocity. Ranges from minus the full amount to plus half the amount, so hits lean softer.");
 knbRandomVelocity.setControlCallback(onknbRandomVelocityControl);
 
 inline function onknbRandomVelocityControl(component, value)
@@ -87,9 +88,20 @@ inline function: number getVelocity()
 {
 	local dynamicNorm = knbDynamic.getValueNormalized();
 	local tableValue = tblDynamicCurve.getTableValue(dynamicNorm);
-	local rand = Math.randInt(-randomVelocity, randomVelocity / 2);
+	local rand = Math.randInt(-randomVelocity, randomVelocity / 2 + 1);
 	
 	return Math.range(tableValue * 127 + rand, 1, 127);
+}
+
+inline function stopHit(note: number)
+{
+	if (owners.getValue(note) == -1)
+		return;
+
+	if (Synth.isArtificialEventActive(eventIds.getValue(note)))
+		Synth.noteOffByEventId(eventIds.getValue(note));
+
+	owners.setValue(note, -1);
 }
 
 function onNoteOn()
@@ -107,8 +119,11 @@ function onNoteOn()
 	
 	Message.ignoreEvent(true);
 	
+	stopHit(n);
+
 	local eventId = Synth.playNoteWithStartOffset(channel, n, v, -1);
 	eventIds.setValue(n, eventId);
+	owners.setValue(n, n);
 	octaves.setValue(n, 1);
 
 	Synth.startTimer(Engine.getMilliSecondsForTempo(knbTempo.getValue()) / 1000);
@@ -116,13 +131,12 @@ function onNoteOn()
  function onNoteOff()
 {
 	local n = Message.getNoteNumber();
-	local shiftedNote = n + knbOctave.getValue() * 12;
 
-	if (Synth.isArtificialEventActive(eventIds.getValue(n)))
-		Synth.noteOffByEventId(eventIds.getValue(n));
-
-	if (Synth.isArtificialEventActive(eventIds.getValue(shiftedNote)))
-		Synth.noteOffByEventId(eventIds.getValue(shiftedNote));
+	for (i = 0; i < 128; i++)
+	{
+		if (owners.getValue(i) == n)
+			stopHit(i);
+	}
 
 	heldKeys.remove(n);
 
@@ -156,9 +170,8 @@ function onNoteOn()
 		
 		local noteToPlay = n + (octaveShift * knbOctave.getValue() * 12);
 
-		if (Synth.isArtificialEventActive(eventIds.getValue(noteToPlay)))
-			Synth.noteOffByEventId(eventIds.getValue(noteToPlay));
-		
+		stopHit(noteToPlay);
+
 		local velocity = getVelocity();
 		local eventId = Synth.playNoteWithStartOffset(channel, noteToPlay, velocity, -1);
 
@@ -167,10 +180,11 @@ function onNoteOn()
 		Synth.addPitchFade(eventId, 0, 0, Math.randInt(-10, 10));
 
 		eventIds.setValue(noteToPlay, eventId);
+		owners.setValue(noteToPlay, heldKeys[i]);
 		octaves.setValue(heldKeys[i], 1 - octaveShift);
 	}
 
-	local t = Engine.getMilliSecondsForTempo(knbTempo.getValue()) + Math.randInt(-randomTiming, randomTiming);
+	local t = Engine.getMilliSecondsForTempo(knbTempo.getValue()) + Math.randInt(-randomTiming, randomTiming + 1);
 	Synth.startTimer(t / 1000);
 }
  function onControl(number, value)
