@@ -92,7 +92,7 @@ namespace Presets
 		g.setColour(this.get("bgColour"));
 		g.fillRoundedRectangle(a, radius);
 
-		g.setColour(Colours.withAlpha(Colours.black, 0.5));
+		g.setColour(this.get("itemColour") == 0 ? Colours.withAlpha(Colours.black, 0.5) : this.get("itemColour"));
 		g.drawRoundedRectangle([a[0] + border / 2, a[1] + border / 2, a[2] - border, a[3] - border], radius, border);
 		
 		if (!isDefined(style.useNoise) || style.useNoise)
@@ -177,7 +177,7 @@ namespace Presets
 		var presetBrowserArea = [pnlPresetBrowser.get("x"), pnlPresetBrowser.get("y") + 5, pnlPresetBrowser.getWidth(), pnlPresetBrowser.getHeight()];
 		
 		g.fillAll(Colours.withAlpha(Colours.black, 0.5));
-		g.drawDropShadow(presetBrowserArea, Colours.withAlpha(Colours.black, 0.6), 25);
+		g.drawDropShadow(presetBrowserArea, Colours.withAlpha(Colours.black, 0.6), 20);
 	});
 	
 	pnlPresetBrowserContainer.setMouseCallback(function(event)
@@ -491,13 +491,13 @@ namespace Presets
 	inline function show()
 	{
 		btnPresetBrowser.setValue(1);
-		pnlPresetBrowserContainer.fadeComponent(true, 100);
+		pnlPresetBrowserContainer.showControl(true);
 	}
 
 	inline function hide()
 	{
 		btnPresetBrowser.setValue(0);
-		pnlPresetBrowserContainer.fadeComponent(false, 100);
+		pnlPresetBrowserContainer.showControl(false);
 	}
 	
 	inline function updatePresetLabel(nameOnly: number)
