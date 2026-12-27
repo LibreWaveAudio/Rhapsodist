@@ -223,11 +223,11 @@ inline function: number getNumSteps(interval: number, duration: number)
 
 	local result = interval;
 
-	if (duration < legatoDurations[interval] * 0.6)
-		result = 2;
-
 	if (duration < legatoDurations[interval] * 0.8)
 		result = 3;
+
+	if (duration < legatoDurations[interval] * 0.6)
+		result = 2;
 
 	return Math.min(result, knbStepsMax.getValue());
 }
