@@ -79,10 +79,10 @@ namespace StyleHandler
 		};
 
 		CoreLookAndFeel.style.popupMenu = {
-			bgColour: palette.surface0,
-			itemColour: Colours.withAlpha(palette.text, 0.3),
-			itemColour2: Colours.withAlpha(Colours.withMultipliedBrightness(palette.raised, palette.mode == "dark" ? 1.5 : 0.8), 0.8),
-			textColour: palette.text,
+			bgColour: isDefined(properties.popupMenu.bgColour) ? properties.popupMenu.bgColour : palette.surface0,
+			itemColour: isDefined(properties.popupMenu.itemColour) ? properties.popupMenu.itemColour : Colours.withAlpha(palette.text, 0.3),
+			itemColour2: isDefined(properties.popupMenu.itemColour2) ? properties.popupMenu.itemColour2 : Colours.withAlpha(Colours.withMultipliedBrightness(palette.raised, palette.mode == "dark" ? 1.5 : 0.8), 0.8),
+			textColour: isDefined(properties.popupMenu.textColour) ? properties.popupMenu.textColour : palette.text,
 			font: isDefined(properties.popupMenu.font) ? properties.popupMenu.font : "monoRegular",
 			fontSize: isDefined(properties.popupMenu.fontSize) ? properties.popupMenu.fontSize : 18,
 			borderSize: isDefined(properties.popupMenu.borderSize) ? properties.popupMenu.borderSize : 1,
@@ -98,8 +98,8 @@ namespace StyleHandler
 
 		CoreLookAndFeel.style.scrollbar = {
 			radius: isDefined(properties.scrollbar.radius) ? properties.scrollbar.radius : 1,
-			bgColour: isDefined(properties.scrollbar.bgColour) ? properties.scrollbar.bgColour : Colours.withMultipliedBrightness(palette.surface0, 0.8),
-			itemColour: isDefined(obj.itemColour) ? obj.itemColour : properties.scrollbar.itemColour
+			bgColour: isDefined(properties.scrollbar.bgColour) ? properties.scrollbar.bgColour : Colours.withMultipliedBrightness(palette.surface0, 0.7),
+			itemColour: isDefined(properties.scrollbar.itemColour) ? properties.scrollbar.itemColour : Colours.withMultipliedBrightness(palette.raised, 2.5),
 		};
 
 		CoreLookAndFeel.style.toggleSwitch = {
@@ -125,7 +125,8 @@ namespace StyleHandler
 		
 		CoreLookAndFeel.style.table = {
 			rulerColour: isDefined(properties.table.rulerColour) ? properties.table.rulerColour : Colours.withMultipliedBrightness(palette.raised, palette.mode == "dark" ? 4.0 : 0.4),
-			pointColour: isDefined(properties.table.pointColour) ? properties.table.pointColour : Colours.withMultipliedBrightness(palette.accent, 1.2)
+			pointColour: isDefined(properties.table.pointColour) ? properties.table.pointColour : Colours.withMultipliedBrightness(palette.accent, 1.2),
+			useSquarePoints: isDefined(properties.table.useSquarePoints) ? properties.table.useSquarePoints : false
 		};
 
 		CoreLookAndFeel.style.keyboard = {
@@ -173,10 +174,10 @@ namespace StyleHandler
 			switch (type)
 			{
 				case "ScriptSlider":
-					c.set("bgColour", Colours.withMultipliedBrightness(palette.surface0, palette.mode == "dark" ? 0.5 : 0.8));
-					c.set("itemColour", palette.raised);
-					c.set("itemColour2", palette.accent);
-					c.set("textColour", palette.text);
+					c.set("bgColour", isDefined(properties.scriptSlider.bgColour) ? properties.scriptSlider.bgColour : Colours.withMultipliedBrightness(palette.surface0, palette.mode == "dark" ? 0.5 : 0.8));
+					c.set("itemColour", isDefined(properties.scriptSlider.itemColour) ? properties.scriptSlider.itemColour : palette.raised);
+					c.set("itemColour2", isDefined(properties.scriptSlider.itemColour2) ? properties.scriptSlider.itemColour2 : palette.accent);
+					c.set("textColour", isDefined(properties.scriptSlider.textColour) ? properties.scriptSlider.textColour : palette.text);
 					break;
 
 				case "ScriptButton":
@@ -205,6 +206,11 @@ namespace StyleHandler
 
 				case "ScriptFloatingTile":
 					setFloatingTileColours(c, c.get("ContentType"));					
+					break;
+					
+				case "ScriptedViewport":
+					c.set("bgColour", Colours.withMultipliedBrightness(palette.surface0, 0.7));
+					c.set("itemColour", Colours.withMultipliedBrightness(palette.raised, 2.5));
 					break;
 
 				case "ScriptPanel":
@@ -249,7 +255,7 @@ namespace StyleHandler
 					break;
 						
 				case "pnlSettings":
-					c.set("bgColour", Colours.withMultipliedBrightness(palette.surface1, palette.mode == "dark" ? 1.1 : 0.9));
+					c.set("bgColour", Colours.withMultipliedBrightness(palette.surface1, palette.mode == "dark" ? 1.0 : 0.9));
 					c.set("itemColour2", palette.bg);
 					break;
 
