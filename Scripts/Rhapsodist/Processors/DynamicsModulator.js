@@ -173,9 +173,6 @@ function processBlock(buffer)
 
 function onNoteOn()
 {
-    if (bypassSnap)
-        return;
-
     if (!polyMode && Synth.isLegatoInterval())
         return;
 
