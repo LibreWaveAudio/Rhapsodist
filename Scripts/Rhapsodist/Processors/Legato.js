@@ -22,7 +22,7 @@
 */
 
 Content.setWidth(750);
-Content.setHeight(150);
+Content.setHeight(210);
 
 const legatoDurations = [];
 const glideDurations = [];
@@ -121,7 +121,7 @@ const btnGlide = Content.addButton("Glide", 160, 10);
 //! knbGlideTimeMin
 const knbGlideTimeMin = Content.addKnob("GlideTimeMin", 10, 100);
 knbGlideTimeMin.set("mode", "Time");
-knbGlideTimeMin.setRange(200, 1000, 1);
+knbGlideTimeMin.setRange(50, 1000, 1);
 knbGlideTimeMin.set("defaultValue", 300);
 knbGlideTimeMin.setControlCallback(onknbGlideTimeMinControl);
 
@@ -150,34 +150,40 @@ knbGlideOffset.set("middlePosition", 5000);
 knbGlideOffset.set("defaultValue", -1);
 knbGlideOffset.set("tooltip", "Sample start offset time for glide notes, in samples");
 
+//! tblTime
+const tblTime = Content.addTable("TimeTable", 160, 150);
+tblTime.set("width", 128);
+tblTime.set("height", 48);
+tblTime.set("tooltip", "Scales max time based on the target note position.");
+
 //! Functions
 inline function playLegatoNote(velocity: number)
-{	
-	local numSteps = getNumSteps(interval);
-
-	local step = getStep(numSteps);
+{
+	local numSteps = getNumSteps(interval, duration);
+	local step = getStep(numSteps, interval, stepIndex);
 	local note = (direction ? origin - step : origin + step);
 	local stepDuration = getStepDuration(stepIndex, numSteps, duration);
 	local bendAmt = getPitchBend(direction);
 	local coarse = coarseDetune + parseInt((bendAmt + fineDetune) / 100);
 	local fine = ((bendAmt + fineDetune) % 100);
 	local startOffset = getStartOffset(note);
+	local multiplier = btnGlide.getValue() ? 1 : 2;
 
 	if (Synth.isArtificialEventActive(eventId))
 	{
-		Synth.addPitchFade(eventId, stepDuration, coarse, fine);
-		Synth.addVolumeFade(eventId, stepDuration, -100);
+		Synth.addPitchFade(eventId, stepDuration * multiplier, coarse, fine);
+		Synth.addVolumeFade(eventId, stepDuration * multiplier, -100);
 	}
 
-	eventId = Synth.playNoteWithStartOffset(lastChannel, note, velocity, startOffset);
+	eventId = Synth.playNoteWithStartOffset(lastChannel, note, Math.range(velocity, 1, 127), startOffset);
 
 	if (startOffset > 0 || startOffset == -1 || btnGlide.getValue())
 	{
 		Synth.addPitchFade(eventId, 0, -coarse, -fine);
-		Synth.addPitchFade(eventId, stepDuration, coarseDetune, fineDetune);
+		Synth.addPitchFade(eventId, stepDuration * multiplier, coarseDetune, fineDetune);
 
 		Synth.addVolumeFade(eventId, 0, -99);
-		Synth.addVolumeFade(eventId, stepDuration, gain);
+		Synth.addVolumeFade(eventId, stepDuration * multiplier, gain);
 	}
 
 	if (note == target)
@@ -210,28 +216,43 @@ inline function: number getStartOffset(note: number)
 	return note == target ? knbTargetOffset.getValue() : knbLegatoOffset.getValue();
 }
 
-inline function: number getNumSteps(interval: number)
+inline function: number getNumSteps(interval: number, duration: number)
 {
-	local result;
-	
 	if (btnGlide.getValue())
-		result = interval;
-	else
-		result = knbStepsMax.getValue() < 12 ? knbStepsMax.getValue() : interval;
+		return interval;
 
-	return Math.min(result, interval);
+	local result = interval;
+
+	if (duration < legatoDurations[interval] * 0.6)
+		result = 2;
+
+	if (duration < legatoDurations[interval] * 0.8)
+		result = 3;
+
+	return Math.min(result, knbStepsMax.getValue());
 }
 
-inline function: number getStep(numSteps: number)
+inline function: number getStep(numSteps: number, interval: number, stepIndex: number)
 {
-	return 1 + Math.round(stepIndex * (interval - 1) / (numSteps - 1));	
+	if (numSteps == 3)
+	{
+		if (stepIndex == 1)
+			return 1;
+
+		if (stepIndex == 2)
+			return interval - 1;
+
+		return interval;
+	}	
+
+	return 1 + Math.round(stepIndex * (interval - 1) / (numSteps - 1));
 }
 
 inline function setBaseDurations(arr: Array, min: number, max: number)
 {
 	arr.clear();
 
-	local curve = 0.5;
+	local curve = 0.2;
 
 	for (i = 0; i < 12; ++i)
 	{
@@ -257,19 +278,26 @@ inline function setBaseDurations(arr: Array, min: number, max: number)
     }
 }
 
-inline function: number getTransitionDuration(velocity: number, interval: number)
+inline function: number getTransitionDuration(note: number, velocity: number, interval: number)
 {
-	local min = 4;
+	local min;
 	local max;
 
 	if (btnGlide.getValue())
+	{
+		min = glideDurations[0];
 		max = glideDurations[Math.min(interval, 11)];
+	}
 	else
+	{
+		min = legatoDurations[0];
 		max = legatoDurations[Math.min(interval, 11)];
+	}
 
-	local velocityNorm = 1 - (velocity / 127);
+	local velocityNorm = 1 - (velocity / 127);	
+	local tableValue = tblTime.getTableValue(note / 127);
 
-	return min + velocityNorm * (max - min);
+	return min + velocityNorm * ((max * tableValue) - min);
 }
 
 inline function: number getStepDuration(stepIndex: number, numSteps: number, max: number)
@@ -303,7 +331,7 @@ function onNoteOn()
 	if (isChord && n != lastNote)
 		return;
 
-	if (Synth.isLegatoInterval() && lastNote != -99)
+	if (lastNote != -99)
 	{
 		Message.ignoreEvent(true);
 
@@ -311,13 +339,16 @@ function onNoteOn()
 		target = n;
 		interval = Math.abs(origin - target);
 		direction = (origin > target);
-		duration = getTransitionDuration(v, interval);
+		duration = getTransitionDuration(n, v, interval);
 		stepIndex = 1;
 
 		playLegatoNote(v);
 	}
 	else
 	{
+		if (Synth.isArtificialEventActive(eventId))
+			Synth.noteOffByEventId(eventId);
+
 		eventId = Message.makeArtificial();
 	}
 
@@ -331,7 +362,7 @@ function onNoteOn()
 function onNoteOff()
 {
 	if (btnMute.getValue())
-	{		
+	{
 		if (Synth.isArtificialEventActive(eventId))
 			Synth.noteOffByEventId(eventId);
 		
