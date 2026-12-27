@@ -21,15 +21,17 @@
 */
 
 Content.setWidth(750);
+Content.setHeight(200);
 
+const heldKeys = [];
 const eventIds = Engine.createMidiList();
 const octaves = Engine.createMidiList();
 octaves.fill(0);
 
-const heldKeys = [];
-
 reg channel = 1;
 reg messageGain;
+reg randomVelocity;
+reg randomTiming;
 
 //! btnMute
 const btnMute = Content.addButton("Mute", 10, 10);
@@ -42,15 +44,53 @@ knbTempo.set("mode", "TempoSync");
 const knbDynamic = Content.addKnob("Dynamic", 310, 0);
 knbDynamic.setRange(1, 127, 1);
 
+//! knbRandomVelocity
+const knbRandomVelocity = Content.addKnob("RandomVelocity", 460, 0)
+knbRandomVelocity.setRange(0, 50, 1);
+knbRandomVelocity.set("tooltip", "A +- Random value that will be added to the dynamic when calculating velocity.");
+knbRandomVelocity.setControlCallback(onknbRandomVelocityControl);
+
+inline function onknbRandomVelocityControl(component, value)
+{
+	randomVelocity = value;
+}
+
+//! RandomTiming
+const RandomTiming = Content.addKnob("RandomTiming", 610, 0)
+RandomTiming.set("mode", "Time");
+RandomTiming.setRange(0, 50, 1);
+RandomTiming.set("tooltip", "A +- Random value that will be added to the timer interval.");
+RandomTiming.setControlCallback(onknbRandomTimingControl);
+
+inline function onknbRandomTimingControl(component, value)
+{
+	randomTiming = value;
+}
+
 //! knbLowNote
-const knbLowNote = Content.addKnob("LowNote", 460, 0);
+const knbLowNote = Content.addKnob("LowNote", 10, 50);
 knbLowNote.setRange(0, 127, 1);
 knbLowNote.set("tooltip", "Lowest playable note");
 
 //! knbOctave
-const knbOctave = Content.addKnob("Octave", 610, 0);
+const knbOctave = Content.addKnob("Octave", 160, 50);
 knbOctave.setRange(0, 4, 1);
 knbOctave.set("tooltip", "The octave shift for the right hand hits.");
+
+//! tblDynamicCurve
+const tblDynamicCurve = Content.addTable("DynamicCurve", 10, 120);
+tblDynamicCurve.set("width", 128);
+tblDynamicCurve.set("height", 65);
+
+//! Functions
+inline function: number getVelocity()
+{
+	local dynamicNorm = knbDynamic.getValueNormalized();
+	local tableValue = tblDynamicCurve.getTableValue(dynamicNorm);
+	local rand = Math.randInt(-randomVelocity, randomVelocity / 2);
+	
+	return Math.range(tableValue * 127 + rand, 1, 127);
+}
 
 function onNoteOn()
 {
@@ -58,25 +98,33 @@ function onNoteOn()
 		return;
 
 	local n = Message.getNoteNumber();
+	local v = getVelocity();
 
 	channel = Message.getChannel();
 	messageGain = Message.getGain();
-
+	
 	heldKeys.pushIfNotAlreadyThere(n);
 	
-	eventIds.setValue(n, Message.makeArtificial());
-	Message.setVelocity(knbDynamic.getValue());
+	Message.ignoreEvent(true);
+	
+	local eventId = Synth.playNoteWithStartOffset(channel, n, v, -1);
+	eventIds.setValue(n, eventId);
+	octaves.setValue(n, 1);
 
 	Synth.startTimer(Engine.getMilliSecondsForTempo(knbTempo.getValue()) / 1000);
 }
  function onNoteOff()
 {
 	local n = Message.getNoteNumber();
-	
-	heldKeys.remove(n);
-	
+	local shiftedNote = n + knbOctave.getValue() * 12;
+
 	if (Synth.isArtificialEventActive(eventIds.getValue(n)))
 		Synth.noteOffByEventId(eventIds.getValue(n));
+
+	if (Synth.isArtificialEventActive(eventIds.getValue(shiftedNote)))
+		Synth.noteOffByEventId(eventIds.getValue(shiftedNote));
+
+	heldKeys.remove(n);
 
 	if (!heldKeys.length)
 		Synth.stopTimer();
@@ -88,8 +136,7 @@ function onNoteOn()
 
 	Synth.addVolumeFade(eventId, 0, -99);
 	Synth.addVolumeFade(eventId, 50, messageGain + Math.randInt(-3, 3));
-
-	eventIds.setValue(n, eventId);
+	Synth.noteOffByEventId(eventId);
 }
  function onController()
 {
@@ -112,7 +159,8 @@ function onNoteOn()
 		if (Synth.isArtificialEventActive(eventIds.getValue(noteToPlay)))
 			Synth.noteOffByEventId(eventIds.getValue(noteToPlay));
 		
-		local eventId = Synth.playNoteWithStartOffset(channel, noteToPlay, knbDynamic.getValue(), -1);
+		local velocity = getVelocity();
+		local eventId = Synth.playNoteWithStartOffset(channel, noteToPlay, velocity, -1);
 
 		Synth.addVolumeFade(eventId, 0, -99);
 		Synth.addVolumeFade(eventId, 50, messageGain + Math.randInt(-3, 3));
@@ -122,7 +170,7 @@ function onNoteOn()
 		octaves.setValue(heldKeys[i], 1 - octaveShift);
 	}
 
-	local t = Engine.getMilliSecondsForTempo(knbTempo.getValue()) + Math.randInt(-10, 10);
+	local t = Engine.getMilliSecondsForTempo(knbTempo.getValue()) + Math.randInt(-randomTiming, randomTiming);
 	Synth.startTimer(t / 1000);
 }
  function onControl(number, value)
