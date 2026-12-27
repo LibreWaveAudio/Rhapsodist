@@ -159,7 +159,7 @@ tblTime.set("tooltip", "Scales max time based on the target note position.");
 //! Functions
 inline function playLegatoNote(velocity: number)
 {
-	local numSteps = getNumSteps(interval, duration);
+	local numSteps = Math.max(getNumSteps(interval, duration), 1); // Interval is 0 when a note is repeated
 	local step = getStep(numSteps, interval, stepIndex);
 	local note = (direction ? origin - step : origin + step);
 	local stepDuration = getStepDuration(stepIndex, numSteps, duration);
@@ -229,11 +229,14 @@ inline function: number getNumSteps(interval: number, duration: number)
 	if (duration < legatoDurations[interval] * 0.6)
 		result = 2;
 
-	return Math.min(result, knbStepsMax.getValue());
+	return Math.min(Math.min(result, interval), knbStepsMax.getValue());
 }
 
 inline function: number getStep(numSteps: number, interval: number, stepIndex: number)
 {
+	if (numSteps <= 1)
+		return interval;
+
 	if (numSteps == 3)
 	{
 		if (stepIndex == 1)
