@@ -251,7 +251,7 @@ inline function setAttributes(modules, moduleIds: Array, attributeIds: JSON, dat
 	    if (isDefined(properties.Ignore))
 	    	continue;
 
-	    if (!isDefined(moduleId) || !isDefined(properties) || index == -1)
+	    if (!isDefined(moduleId) || !isDefined(properties) || typeof(properties) != "object" || index == -1)
 	    	continue;
 
 	    if (!moduleIds.contains(moduleId))
