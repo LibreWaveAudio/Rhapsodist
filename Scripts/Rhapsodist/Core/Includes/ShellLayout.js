@@ -179,7 +179,7 @@ namespace Shell
 				"middlePosition": -85.0,
 				"stepSize": 1.0,
 				"min": -100.0,
-				"max": 0.0,
+				"max": 3.0,
 				"parentComponent": "pnlHeader",
 				"dragDirection": "Vertical",
 				"text": "VOL",
