@@ -31,7 +31,7 @@ namespace Automation
 
 	//! Macro Handler
 	const mh = Engine.createMacroHandler();
-	mh.setExclusiveMode(true);
+	mh.setExclusiveMode(false);
 	
 	//! Midi Automation Handler
 	const ma = Engine.createMidiAutomationHandler();
