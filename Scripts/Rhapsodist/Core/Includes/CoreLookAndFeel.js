@@ -773,8 +773,8 @@ namespace CoreLookAndFeel
 		local ha = obj.handle;
 		local w = a[2] > 10 ? 10 : a[2];
 		local radius = style.scrollbar.radius;
-		local bgColour = isDefined(obj.bgColour) ? obj.bgColour : style.scrollbar.bgColour;
-		local itemColour = isDefined(obj.itemColour) ? obj.itemColour : style.scrollbar.itemColour;
+		local bgColour = style.scrollbar.bgColour;
+		local itemColour = style.scrollbar.itemColour;
 
 		g.setColour(bgColour);
 		g.fillRoundedRectangle([a[2] - w + 2, a[1], w - 4, a[3]], radius + 1);
