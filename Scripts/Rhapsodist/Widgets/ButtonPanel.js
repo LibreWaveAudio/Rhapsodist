@@ -21,7 +21,7 @@
 @note: Signature might change in the future as I refine it.
 */
 
-namespace ButtonGridPanel
+namespace ButtonPanel
 {
 	inline function: ScriptObject create(panelId: string, numCols: int, numRows: int, labels: Array, options: JSON)
 	{
