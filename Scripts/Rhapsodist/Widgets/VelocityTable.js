@@ -25,8 +25,12 @@ namespace VelocityTable
 	const style = CoreLookAndFeel.style;
 	const laf = Content.createLocalLookAndFeel();
 	
+	reg allOptions;
+	
 	inline function: ScriptObject create(panelId: string, processorId: string, options: JSON)
 	{
+		allOptions = options;
+
 		local parentPanel = Content.getComponent(panelId);
 		local panel = createContainer(parentPanel, options);
 		local table = createTable(panel, processorId, options);		
@@ -49,7 +53,7 @@ namespace VelocityTable
 				width: parentPanel.getWidth(),
 				height: parentPanel.getHeight(),
 				parentComponent: parentPanel.getId(),
-				text: "",
+				text: "VELOCITY",
 				borderRadius: 0,
 				borderSize: 0
 			});
@@ -64,13 +68,15 @@ namespace VelocityTable
 		local componentExists = Content.componentExists(id);
 		local table = Content.addTable(id);
 		local parentIsVertical = parentPanel.getHeight() > parentPanel.getWidth();
-		local widthHeight = parentIsVertical ? parentPanel.getWidth() - 40 : parentPanel.getHeight() - 40;
+		local widthHeight = parentIsVertical ? parentPanel.getWidth() - 45 : parentPanel.getHeight() - 45;
+
+		table.setMouseHandlingProperties({margin: 10, allowSwap: true, endPointSize: 15, closePath: false});
 
 		if (!componentExists)
 		{
 			Content.setPropertiesFromJSON(id, {
 				x: parentPanel.getWidth() / 2 - widthHeight / 2,
-				y: parentPanel.getHeight() / 2 - widthHeight / 2,
+				y: parentPanel.getHeight() / 2 - widthHeight / 2 + 8,
 				width: widthHeight,
 				height: widthHeight,
 				parentComponent: parentPanel.getId(),
@@ -103,33 +109,41 @@ namespace VelocityTable
 	{
 		if (isDefined(LookAndFeel.drawVelocityTableBackground))
 			return LookAndFeel.drawVelocityTableBackground();
-	
+
 		var a = obj.area;
-		var c = Colours.withAlpha(obj.itemColour, 0.1);
-	
-		if (isDefined(style.velocityTable.useGradientGrid) && style.velocityTable.useGradientGrid)
-			g.setGradientFill([c, a[2] / 2, a[3] / 2, 0x0, a[2], a[1], true]);
+		var c = Colours.withAlpha(obj.itemColour, isDefined(allOptions.gridAlpha) ? allOptions.gridAlpha : 0.1);
+
+		if (isDefined(allOptions.useGridGradient) && allOptions.useGridGradient)
+			g.setGradientFill([c, a[0] + a[2] / 2, a[1] + a[3] / 2, 0x0, a[0] + a[2], a[1], true]);
 		else
 			g.setColour(c);
-	
-		g.drawHorizontalLine(a[3] / 2, a[0], a[2]);
-		g.drawHorizontalLine(a[3] / 4, a[0], a[2]);
-		g.drawHorizontalLine(a[3] - a[3] / 4, a[0], a[2]);		
-		g.drawVerticalLine(a[2] / 2, a[1], a[3]);
-		g.drawVerticalLine(a[2] / 4, a[1], a[3]);
-		g.drawVerticalLine(a[2] - a[2] / 4, a[1], a[3]);
+
+		if (isDefined(allOptions.drawGridEdges) && allOptions.drawGridEdges)
+		{
+			g.drawHorizontalLine(a[1] + 5, a[0], a[0] + a[2]);
+			g.drawHorizontalLine(a[1] + a[3] - 5, a[0], a[0] + a[2]);
+			g.drawVerticalLine(a[0] + 5, a[1], a[1] + a[3]);
+			g.drawVerticalLine(a[0] + a[2] - 5, a[1], a[1] + a[3]);			
+		}
+
+		g.drawHorizontalLine(a[1] + a[3] / 2, a[0], a[0] + a[2]);
+		g.drawHorizontalLine(a[1] + a[3] / 4, a[0], a[0] + a[2]);
+		g.drawHorizontalLine(a[1] + a[3] - a[3] / 4, a[0], a[0] + a[2]);		
+		g.drawVerticalLine(a[0] + a[2] / 2, a[1], a[1] + a[3]);
+		g.drawVerticalLine(a[0] + a[2] / 4, a[1], a[1] + a[3]);
+		g.drawVerticalLine(a[0] + a[2] - a[2] / 4, a[1], a[1] + a[3]);
 	});
-	
+
 	laf.registerFunction("drawTablePath", function(g, obj)
 	{
 		CoreLookAndFeel.drawTablePath();
 	});
-	
+
 	laf.registerFunction("drawTablePoint", function(g, obj)
 	{
 		CoreLookAndFeel.drawTablePoint();
 	});
-	
+
 	laf.registerFunction("drawTableRuler", function(g, obj)
 	{
 		CoreLookAndFeel.drawTableRuler();
