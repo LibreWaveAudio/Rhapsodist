@@ -334,17 +334,25 @@ namespace CoreLookAndFeel
 	inline function drawTablePath()
 	{
 		if (isDefined(LookAndFeel.drawTablePath))
-			return LookAndFeel.drawTablePath();
+		    return LookAndFeel.drawTablePath();
 
 		local a = obj.area;
 		local pathColour = obj.bgColour;
 		local fillColour = Colours.withMultipliedAlpha(obj.itemColour2, obj.enabled ? 0.5 : 0.1);
 
-		g.setGradientFill([fillColour, a[2] / 2, a[1], Colours.withMultipliedAlpha(fillColour, 0.3), a[2] / 2, a[3]]);
-		g.fillPath(obj.path, a);
+		// Copy the open curve and close it along the bottom for the fill
+		local fillPath = Content.createPath();
+		fillPath.loadFromData(obj.path);
+		fillPath.lineTo(a[0] + a[2], a[1] + a[3]);
+		fillPath.lineTo(a[0], a[1] + a[3]);
+		fillPath.closeSubPath();
 
+		g.setGradientFill([fillColour, a[2] / 2, a[1], Colours.withMultipliedAlpha(fillColour, 0.3), a[2] / 2, a[3]]);
+		g.fillPath(fillPath, a);
+
+		// Stroke only the curve
 		g.setColour(pathColour);
-		g.drawPath(obj.path, [a[0] - 2, a[1], a[2] + 4, a[3] + 2], 2.0);
+		g.drawPath(obj.path, a, 2.0);
 	}
 	
 	table.registerFunction("drawTablePoint", function(g, obj)
@@ -359,12 +367,13 @@ namespace CoreLookAndFeel
 
 		local a = obj.tablePoint;
 		local colour = style.table.pointColour;
+		local squarePoints = isDefined(style.table.useSquarePoints) ? style.table.useSquarePoints : false;
 
 		g.setColour(Colours.withMultipliedAlpha(colour, obj.hover ? 0.7 : 0.4));
-		g.fillEllipse(a);
+		squarePoints ? g.fillRect(a) : g.fillEllipse(a);
 
 		g.setColour(Colours.withMultipliedAlpha(colour, obj.hover ? 1.0 : 0.8));
-		g.fillEllipse(a.reduced(3));
+		squarePoints ? g.fillRect(a.reduced(3)) : g.fillEllipse(a.reduced(3));
 	}
 	
 	table.registerFunction("drawTableRuler", function(g, obj)
@@ -377,13 +386,13 @@ namespace CoreLookAndFeel
 		if (isDefined(LookAndFeel.drawTableRuler))
 			return LookAndFeel.drawTableRuler();
 
-		local x = obj.position * obj.area[2];
+		local x = obj.area[0] + obj.position * obj.area[2];
 
 		g.setColour(Colours.withAlpha(style.table.rulerColour, 0.1));	       
-		g.drawLine(x, x, 0, obj.area[3], 10.0);
+		g.drawLine(x, x, obj.area[1], obj.area[1] + obj.area[3], 10.0);
 
 		g.setColour(Colours.withAlpha(style.table.rulerColour, 0.8));
-		g.drawLine(x, x, 0, obj.area[3], 0.6);
+		g.drawLine(x, x, obj.area[1], obj.area[1] + obj.area[3], 0.6);
 	}
 	
 	//! Viewport Table
