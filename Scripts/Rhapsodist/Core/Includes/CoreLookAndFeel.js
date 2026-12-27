@@ -32,7 +32,8 @@ namespace CoreLookAndFeel
 	Engine.loadFontAs("{PROJECT_FOLDER}Fonts/Rhapsodist/Icons/Phosphor-Light.ttf", "phosphorLight");
 	Engine.loadFontAs("{PROJECT_FOLDER}Fonts/Rhapsodist/Icons/Phosphor-Bold.ttf", "phosphorBold");
 	Engine.loadFontAs("{PROJECT_FOLDER}Fonts/Rhapsodist/Icons/Phosphor-Fill.ttf", "phosphorFill");
-	Engine.loadFontAs("{PROJECT_FOLDER}Fonts/Rhapsodist/Icons/fontaudio.ttf", "fontaudio");	
+	Engine.loadFontAs("{PROJECT_FOLDER}Fonts/Rhapsodist/Icons/Fontaudio.ttf", "fontaudio");
+	Engine.loadFontAs("{PROJECT_FOLDER}Fonts/Rhapsodist/Icons/Dynamics.ttf", "dynamics");
 
 	const style = {};
 
@@ -790,6 +791,40 @@ namespace CoreLookAndFeel
 		drawKnob();
 	});
 	
+	inline function: Array getKnobSteps(obj: object)
+	{
+		local result = [];
+		local props = style[obj.id];
+		
+		if (!isDefined(props))
+			return result;
+
+		local steps = props.steps;
+		local style = props.style;
+		local numSteps = props.numSteps;
+		local dynamics = ["u+e52a", "u+e52b", "u+e520", "u+e52c", "u+e52d", "u+e522", "u+e52f", "u+e530"];
+
+		if (isDefined(steps))
+			return steps;
+
+		if (!isDefined(style) || style != "dynamics")
+			return [];
+	
+		if (!isDefined(numSteps))
+		{
+			dynamics.push(dynamics[dynamics.length - 1]);
+			return dynamics;
+		}			
+
+		local start = Math.ceil((dynamics.length - numSteps) / 2);
+		
+		for (i = start; i < start + numSteps; i++)
+			result.push(dynamics[i]);
+
+		result.push(result[result.length - 1]);		
+		return result;		
+	}
+	
 	inline function drawKnob()
 	{
 		if (isDefined(LookAndFeel.drawKnob))
@@ -807,17 +842,24 @@ namespace CoreLookAndFeel
 			return LookAndFeel.drawBigKnob();
 
 		local a = Rectangle(obj.area[0], obj.area[1], obj.area[2], obj.area[2]).reduced(14);
-		local valueFont = isDefined(style[obj.id].valueFont) ? style[obj.id].valueFont : style.fonts.regular;
-		local valueFontSize = isDefined(style[obj.id].valueFontSize) ? style[obj.id].valueFontSize : 18 + style.fonts.size;
+		local props = style[obj.id];
+		local valueFont = isDefined(props.valueFont) ? props.valueFont : style.fonts.regular;
+		local valueFontSize = isDefined(props.valueFontSize) ? props.valueFontSize : 18 + style.fonts.size;
 		local labelFont = style.fonts.medium;
 		local labelFontSize = 18 + style.fonts.size;
-		local thickness = 4;	
+		local thickness = 4;
 		local offset = 2.4;
 		local endOffset = -offset + 2 * offset * obj.valueNormalized;
 		local isBidirectional = -1.0 * obj.min == obj.max;
 		local strokeStyle = {EndCapStyle: "rounded", Thickness: thickness};
 		local diameter = obj.area[2] - thickness;
-		local steps = style[obj.id].steps;
+		local steps = getKnobSteps(obj);
+
+		if (isDefined(props.style) && props.style == "dynamics")
+		{
+			valueFont = "dynamics";
+			valueFontSize = 38;
+		}
 
 		// Value arc
 		local p = Content.createPath();
@@ -869,9 +911,9 @@ namespace CoreLookAndFeel
 			g.drawEllipse(a, 2);
 		
 		// Value
-		local value = Math.round(obj.valueNormalized * 100);
+		local value = Math.round(obj.valueNormalized * 100) + "%";
 		
-		if (isDefined(steps))
+		if (steps.length > 0)
 		{
 			value = steps[Math.floor((steps.length - 1) / obj.max * obj.value)];
 
