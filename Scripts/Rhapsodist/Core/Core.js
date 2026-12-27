@@ -30,6 +30,26 @@ namespace Core
 
 	const samplers = getSamplers();
 
+	//! pnlMain
+	if (Content.componentExists("pnlMain"))
+	{
+		const pnlMain = Content.getComponent("pnlMain");
+
+		if (Engine.imageExists("{PROJECT_FOLDER}bg.png"))
+			pnlMain.loadImage("{PROJECT_FOLDER}bg.png", "bg");
+
+		pnlMain.setPaintRoutine(function(g)
+		{
+			if (isDefined(LookAndFeel.drawMain))
+				return LookAndFeel.drawMain();
+
+			var a = this.getLocalBounds(0);
+
+			if (this.isImageLoaded("bg"))
+				g.drawImage("bg", a, 0, 0);
+		});
+	}	
+
 	//! pnlBody
 	if (Content.componentExists("pnlBody"))
 	{
